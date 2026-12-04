@@ -1,3 +1,4 @@
+import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const envKeys = [
@@ -40,4 +41,22 @@ describe("authentication cookie options", () => {
       path: "/"
     });
   });
+
+  it("rejects foreign mutation origins when cross-site cookies are enabled", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.MONGODB_URI = "mongodb://localhost/test";
+    process.env.JWT_SECRET = "test-secret-with-more-than-thirty-two-characters";
+    process.env.CLIENT_ORIGIN = "https://app.example.com";
+    process.env.AUTH_COOKIE_SAME_SITE = "none";
+    vi.resetModules();
+
+    const { createApp } = await import("../src/app.js");
+    const response = await request(createApp())
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://attacker.example")
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("Cross-origin request rejected");
+  }, 15000);
 });

@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
+import { ApiError } from "./utils/ApiError.js";
 import { ApiResponse } from "./utils/ApiResponse.js";
 import authRoutes from "./routes/authRoutes.js";
 import businessRoutes from "./routes/businessRoutes.js";
@@ -36,11 +37,27 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.clientOrigin,
+      origin: [env.clientOrigin , "http://localhost:5173" ],
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     })
   );
+  app.use((req, _res, next) => {
+    const safeMethods = ["GET", "HEAD", "OPTIONS"];
+    if (
+      env.authCookieSameSite !== "none" ||
+      safeMethods.includes(req.method)
+    ) {
+      return next();
+    }
+
+    const origin = req.get("origin");
+    if (origin && origin !== env.clientOrigin) {
+      return next(new ApiError(403, "Cross-origin request rejected"));
+    }
+
+    return next();
+  });
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
   app.use(cookieParser());

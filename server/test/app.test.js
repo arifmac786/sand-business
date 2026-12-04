@@ -28,6 +28,18 @@ describe("Express application foundation", () => {
     });
   });
 
+  it("allows credentialed requests from the configured frontend origin", async () => {
+    const response = await request(app)
+      .options("/api/v1/auth/login")
+      .set("Origin", "http://localhost:5173")
+      .set("Access-Control-Request-Method", "POST");
+
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:5173"
+    );
+    expect(response.headers["access-control-allow-credentials"]).toBe("true");
+  });
+
   it("returns a consistent 404 response", async () => {
     const response = await request(app).get("/api/v1/missing");
 
