@@ -39,10 +39,10 @@ function formatPaise(value) {
   }).format((value || 0) / 100);
 }
 
-function getToday() {
+function getLocalDateTime() {
   const now = new Date();
-  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 10);
+  const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return localDateTime.toISOString().slice(0, 16);
 }
 
 export function PurchasesPage() {
@@ -123,7 +123,7 @@ export function PurchasesPage() {
     formState: { errors }
   } = useForm({
     defaultValues: {
-      purchaseDate: getToday(),
+      purchaseDate: getLocalDateTime(),
       paidAmount: "",
       items: [
         {
@@ -163,7 +163,7 @@ export function PurchasesPage() {
 
       await createPurchase({
         supplierId: values.supplierId,
-        purchaseDate: values.purchaseDate,
+        purchaseDate: new Date(values.purchaseDate).toISOString(),
         invoiceNumber: values.invoiceNumber || undefined,
         vehicleNumber: values.vehicleNumber || undefined,
         paidAmount,
@@ -174,7 +174,7 @@ export function PurchasesPage() {
 
       toast.success("Purchase recorded");
       reset({
-        purchaseDate: getToday(),
+        purchaseDate: getLocalDateTime(),
         paidAmount: "",
         items: [
           {
@@ -233,7 +233,7 @@ export function PurchasesPage() {
               <th className="px-5 py-3">Purchase</th>
               <th className="px-5 py-3">Invoice</th>
               <th className="px-5 py-3">Supplier</th>
-              <th className="px-5 py-3">Date</th>
+              <th className="px-5 py-3">Date &amp; time</th>
               <th className="px-5 py-3">Total</th>
               <th className="px-5 py-3">Due</th>
               <th className="px-5 py-3">Status</th>
@@ -269,7 +269,10 @@ export function PurchasesPage() {
                     {purchase.supplierId?.name || "-"}
                   </td>
                   <td className="px-5 py-4 text-slate-600">
-                    {new Date(purchase.purchaseDate).toLocaleDateString("en-IN")}
+                    {new Date(purchase.purchaseDate).toLocaleString("en-IN", {
+                      dateStyle: "medium",
+                      timeStyle: "short"
+                    })}
                   </td>
                   <td className="px-5 py-4 font-medium text-slate-900">
                     {formatPaise(purchase.totalAmount)}
@@ -335,9 +338,12 @@ export function PurchasesPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Purchase date"
-              type="date"
-              {...register("purchaseDate", { required: "Date is required" })}
+              label="Purchase date & time"
+              type="datetime-local"
+              step="60"
+              {...register("purchaseDate", {
+                required: "Purchase date and time are required"
+              })}
             />
             <Input label="Supplier invoice number" {...register("invoiceNumber")} />
             <Input label="Vehicle / tractor number" {...register("vehicleNumber")} />
