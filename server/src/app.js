@@ -36,7 +36,7 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.clientOrigin,
+      origin: process.env.CLIENT_ORIGIN,
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     })
