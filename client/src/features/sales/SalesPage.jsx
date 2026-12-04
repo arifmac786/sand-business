@@ -36,16 +36,15 @@ function formatPaise(value) {
   }).format((value || 0) / 100);
 }
 
-function today() {
+function getLocalDateTime() {
   const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+  const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return localDateTime.toISOString().slice(0, 16);
 }
 
 function initialValues() {
   return {
-    saleDate: today(),
+    saleDate: getLocalDateTime(),
     vehicleChoice: "",
     customVehicleNumber: "",
     receivedAmount: "",
@@ -130,7 +129,7 @@ export function SalesPage() {
 
       await createSale({
         customerId: values.customerId,
-        saleDate: values.saleDate,
+        saleDate: new Date(values.saleDate).toISOString(),
         vehicleNumber: values.vehicleChoice === "__custom__"
           ? values.customVehicleNumber.trim().toUpperCase()
           : values.vehicleChoice || undefined,
@@ -246,7 +245,14 @@ export function SalesPage() {
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Sale date" type="date" {...register("saleDate", { required: true })} />
+            <Input
+              label="Sale date & time"
+              type="datetime-local"
+              step="60"
+              {...register("saleDate", {
+                required: "Sale date and time are required"
+              })}
+            />
             <p className="self-center rounded-lg bg-slate-50 p-3 text-sm text-slate-600 sm:col-span-2">
               Sale invoice number is generated automatically and will be unique.
             </p>
