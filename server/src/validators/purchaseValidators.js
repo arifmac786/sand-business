@@ -6,6 +6,7 @@ export const createPurchaseSchema = z.object({
     purchaseDate: z.coerce.date(),
     invoiceNumber: z.string().trim().max(100).optional(),
     vehicleNumber: z.string().trim().max(50).optional(),
+    unloadingPlace: z.string().trim().max(150).optional(),
     paidAmount: z.number().int().nonnegative().optional().default(0),
     paymentAccountId: z
       .union([

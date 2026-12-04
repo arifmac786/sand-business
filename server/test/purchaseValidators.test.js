@@ -7,6 +7,7 @@ describe("createPurchaseSchema", () => {
       body: {
         supplierId: "507f1f77bcf86cd799439011",
         purchaseDate: "2026-12-03",
+        unloadingPlace: "  Main yard  ",
         paidAmount: 0,
         paymentAccountId: "",
         items: [
@@ -21,5 +22,6 @@ describe("createPurchaseSchema", () => {
     });
 
     expect(result.success).toBe(true);
+    expect(result.data.body.unloadingPlace).toBe("Main yard");
   });
 });

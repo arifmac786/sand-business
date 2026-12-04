@@ -124,6 +124,7 @@ export function PurchasesPage() {
   } = useForm({
     defaultValues: {
       purchaseDate: getLocalDateTime(),
+      unloadingPlace: "",
       paidAmount: "",
       items: [
         {
@@ -166,6 +167,7 @@ export function PurchasesPage() {
         purchaseDate: new Date(values.purchaseDate).toISOString(),
         invoiceNumber: values.invoiceNumber || undefined,
         vehicleNumber: values.vehicleNumber || undefined,
+        unloadingPlace: values.unloadingPlace?.trim() || undefined,
         paidAmount,
         paymentAccountId: paidAmount > 0 ? values.paymentAccountId : undefined,
         notes: values.notes || undefined,
@@ -175,6 +177,7 @@ export function PurchasesPage() {
       toast.success("Purchase recorded");
       reset({
         purchaseDate: getLocalDateTime(),
+        unloadingPlace: "",
         paidAmount: "",
         items: [
           {
@@ -227,13 +230,14 @@ export function PurchasesPage() {
       )}
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[850px] text-left text-sm">
+        <table className="w-full min-w-[950px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
               <th className="px-5 py-3">Purchase</th>
               <th className="px-5 py-3">Invoice</th>
               <th className="px-5 py-3">Supplier</th>
               <th className="px-5 py-3">Date &amp; time</th>
+              <th className="px-5 py-3">Unloading place</th>
               <th className="px-5 py-3">Total</th>
               <th className="px-5 py-3">Due</th>
               <th className="px-5 py-3">Status</th>
@@ -243,14 +247,14 @@ export function PurchasesPage() {
           <tbody>
             {isLoading && (
               <tr>
-                <td className="px-5 py-6 text-slate-500" colSpan="8">
+                <td className="px-5 py-6 text-slate-500" colSpan="9">
                   Loading purchases...
                 </td>
               </tr>
             )}
             {!isLoading && purchases.length === 0 && (
               <tr>
-                <td className="px-5 py-10 text-center text-slate-500" colSpan="8">
+                <td className="px-5 py-10 text-center text-slate-500" colSpan="9">
                   No purchases yet. Use “New purchase” to record the first one.
                 </td>
               </tr>
@@ -273,6 +277,9 @@ export function PurchasesPage() {
                       dateStyle: "medium",
                       timeStyle: "short"
                     })}
+                  </td>
+                  <td className="px-5 py-4 text-slate-700">
+                    {purchase.unloadingPlace || "-"}
                   </td>
                   <td className="px-5 py-4 font-medium text-slate-900">
                     {formatPaise(purchase.totalAmount)}
@@ -347,6 +354,11 @@ export function PurchasesPage() {
             />
             <Input label="Supplier invoice number" {...register("invoiceNumber")} />
             <Input label="Vehicle / tractor number" {...register("vehicleNumber")} />
+            <Input
+              label="Stock unloading place"
+              maxLength={150}
+              {...register("unloadingPlace")}
+            />
           </div>
 
           <div className="space-y-3">

@@ -137,6 +137,7 @@ export async function createPurchase(businessId, userId, data) {
     purchaseDate: data.purchaseDate,
     invoiceNumber: data.invoiceNumber || "",
     vehicleNumber: data.vehicleNumber || "",
+    unloadingPlace: data.unloadingPlace || "",
     items,
     totalAmount,
     paidAmount: data.paidAmount,

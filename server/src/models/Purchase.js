@@ -71,6 +71,12 @@ const purchaseSchema = new mongoose.Schema(
       maxlength: 50,
       default: ""
     },
+    unloadingPlace: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      default: ""
+    },
     items: {
       type: [purchaseItemSchema],
       validate: {
