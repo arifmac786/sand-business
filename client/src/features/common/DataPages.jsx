@@ -35,6 +35,31 @@ function rupeesToPaise(value) {
   return paise;
 }
 
+function attachmentLink(value) {
+  if (!value) return "-";
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return "Invalid attachment URL";
+  }
+  if (!["http:", "https:"].includes(url.protocol)) {
+    return "Unsupported attachment URL";
+  }
+
+  return (
+    <a
+      href={url.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-brand-600 hover:underline"
+    >
+      View attachment
+    </a>
+  );
+}
+
 function today() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
@@ -194,7 +219,17 @@ export function PaymentsPage() {
           ["partyType", "Type"],
           ["amount", "Amount", rupees],
           ["accountId.name", "Account"],
-          ["paymentDate", "Date", (value) => new Date(value).toLocaleDateString("en-IN")]
+          ["paymentDate", "Date", (value) => new Date(value).toLocaleDateString("en-IN")],
+          ["referenceNumber", "Reference"],
+          ["note", "Description"],
+          ["allocations", "Invoice allocation", (allocations = []) =>
+            allocations.length
+              ? allocations
+                  .map(({ invoiceType, amount }) => `${invoiceType}: ${rupees(amount)}`)
+                  .join(", ")
+              : "-"
+          ],
+          ["advanceAmount", "Advance", rupees]
         ]}
       />
       <Modal
@@ -324,7 +359,7 @@ export function PaymentsPage() {
             </p>
           )}
           <Input label="Reference number (optional)" {...register("referenceNumber")} />
-          <Input label="Note (optional)" {...register("note")} />
+          <Input label="Description / note (optional)" {...register("note")} />
           <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white py-3">
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={creating}>Cancel</Button>
             <Button type="submit" disabled={creating}>{creating ? "Saving..." : "Save payment"}</Button>
@@ -419,7 +454,8 @@ export function ExpensesPage() {
             ["category", "Category"],
             ["description", "Description"],
             ["amount", "Amount", rupees],
-            ["paymentAccountId.name", "Paid from"]
+            ["paymentAccountId.name", "Paid from"],
+            ["attachmentUrl", "Attachment", attachmentLink]
           ]}
         />
       )}
@@ -560,8 +596,8 @@ function getNested(row, path) {
 
 function TransactionTable({ rows, columns, loading }) {
   return (
-    <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
+    <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <table className="w-full min-w-max text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500">
           <tr>{columns.map(([, label]) => <th key={label} className="px-5 py-3">{label}</th>)}</tr>
         </thead>
@@ -572,7 +608,11 @@ function TransactionTable({ rows, columns, loading }) {
             <tr key={row._id || index} className="border-t border-slate-100">
               {columns.map(([path, label, formatter]) => {
                 const value = getNested(row, path);
-                return <td key={label} className="px-5 py-4 text-slate-700">{formatter ? formatter(value) : (value || "-")}</td>;
+                return (
+                  <td key={label} className="max-w-sm whitespace-normal break-words px-5 py-4 text-slate-700">
+                    {formatter ? formatter(value) : value || "-"}
+                  </td>
+                );
               })}
             </tr>
           ))}
