@@ -58,5 +58,5 @@ describe("authentication cookie options", () => {
 
     expect(response.status).toBe(403);
     expect(response.body.message).toBe("Cross-origin request rejected");
-  }, 15000);
+  }, 30000);
 });

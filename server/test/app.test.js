@@ -8,6 +8,7 @@ beforeAll(async () => {
   process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/test";
   process.env.JWT_SECRET = "test-secret-that-is-at-least-32-characters";
   process.env.CLIENT_ORIGIN = "http://localhost:5173";
+  process.env.AUTH_COOKIE_SAME_SITE = "lax";
 
   const { createApp } = await import("../src/app.js");
   app = createApp();
