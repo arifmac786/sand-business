@@ -9,15 +9,41 @@ import { ApiError } from "../utils/ApiError.js";
 import { buildPaymentJournalLines } from "./paymentJournal.js";
 
 async function nextPaymentNumber(businessId) {
-  const count = await Payment.countDocuments({ businessId });
   const year = new Date().getUTCFullYear();
-  return `PAY-${year}-${String(count + 1).padStart(6, "0")}`;
+  const prefix = `PAY-${year}-`;
+  const latest = await Payment.findOne({
+    businessId,
+    paymentNumber: { $regex: `^${prefix}\\d{6}$` }
+  })
+    .sort({ paymentNumber: -1 })
+    .select("paymentNumber")
+    .lean();
+  const sequence = latest
+    ? Number(latest.paymentNumber.slice(prefix.length)) + 1
+    : 1;
+  return `${prefix}${String(sequence).padStart(6, "0")}`;
 }
 
 async function nextJournalNumber(businessId) {
-  const count = await JournalEntry.countDocuments({ businessId });
   const year = new Date().getUTCFullYear();
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
+  const prefix = `JE-${year}-`;
+  const latest = await JournalEntry.findOne({
+    businessId,
+    entryNumber: { $regex: `^${prefix}\\d{6}$` }
+  })
+    .sort({ entryNumber: -1 })
+    .select("entryNumber")
+    .lean();
+  const sequence = latest
+    ? Number(latest.entryNumber.slice(prefix.length)) + 1
+    : 1;
+  return `${prefix}${String(sequence).padStart(6, "0")}`;
+}
+
+function isNumberingConflict(error) {
+  const fields = Object.keys(error.keyPattern || {});
+  return error.code === 11000 &&
+    (fields.includes("paymentNumber") || fields.includes("entryNumber"));
 }
 
 export async function createPayment(businessId, userId, data) {
@@ -117,109 +143,126 @@ export async function createPayment(businessId, userId, data) {
   let payment;
 
   try {
-    await session.withTransaction(async () => {
-      [payment] = await Payment.create(
-        [{
-          businessId,
-          paymentNumber: await nextPaymentNumber(businessId),
-          partyId: party._id,
-          partyType: data.partyType,
-          accountId: account._id,
-          amount: data.amount,
-          paymentDate: data.paymentDate,
-          referenceNumber: data.referenceNumber || "",
-          note: data.note || "",
-          allocations,
-          advanceAmount,
-          createdBy: userId
-        }],
-        { session }
-      );
+    let attempts = 0;
+    while (true) {
+      try {
+        await session.withTransaction(async () => {
+          [payment] = await Payment.create(
+            [{
+              businessId,
+              paymentNumber: await nextPaymentNumber(businessId),
+              partyId: party._id,
+              partyType: data.partyType,
+              accountId: account._id,
+              amount: data.amount,
+              paymentDate: data.paymentDate,
+              referenceNumber: data.referenceNumber || "",
+              note: data.note || "",
+              allocations,
+              advanceAmount,
+              createdBy: userId
+            }],
+            { session }
+          );
 
-      for (const allocation of allocations) {
-        const model =
-          allocation.invoiceType === "Purchase" ? Purchase : Sale;
-        const invoice = await model.findOne({
-          _id: allocation.invoiceId,
-          businessId
-        }).session(session);
+          for (const allocation of allocations) {
+            const model =
+              allocation.invoiceType === "Purchase" ? Purchase : Sale;
+            const invoice = await model.findOne({
+              _id: allocation.invoiceId,
+              businessId
+            }).session(session);
 
-        if (!invoice || invoice.dueAmount < allocation.amount) {
+            if (!invoice || invoice.dueAmount < allocation.amount) {
+              throw new ApiError(
+                409,
+                "Invoice balance changed; refresh and try again"
+              );
+            }
+
+            if (allocation.invoiceType === "Purchase") {
+              invoice.paidAmount += allocation.amount;
+              invoice.dueAmount -= allocation.amount;
+              invoice.paymentStatus =
+                invoice.dueAmount === 0
+                  ? "Paid"
+                  : invoice.paidAmount > 0
+                    ? "Partial"
+                    : "Unpaid";
+            } else {
+              invoice.receivedAmount += allocation.amount;
+              invoice.dueAmount -= allocation.amount;
+              invoice.paymentStatus =
+                invoice.dueAmount === 0
+                  ? "Paid"
+                  : invoice.receivedAmount > 0
+                    ? "Partial"
+                    : "Unpaid";
+            }
+            await invoice.save({ session });
+          }
+
+          const [payableAccount, supplierAdvanceAccount, receivableAccount, customerAdvanceAccount] =
+            await Promise.all([
+              allocated > 0 && data.partyType === "Supplier"
+                ? Account.findOne({ businessId, code: "2001" }).session(session)
+                : null,
+              advanceAmount > 0 && data.partyType === "Supplier"
+                ? Account.findOne({ businessId, code: "1301" }).session(session)
+                : null,
+              allocated > 0 && data.partyType === "Customer"
+                ? Account.findOne({ businessId, code: "1101" }).session(session)
+                : null,
+              advanceAmount > 0 && data.partyType === "Customer"
+                ? Account.findOne({ businessId, code: "2002" }).session(session)
+                : null
+            ]);
+
+          const lines = buildPaymentJournalLines({
+            partyType: data.partyType,
+            amount: data.amount,
+            allocated,
+            advanceAmount,
+            partyId: party._id,
+            cashAccountId: account._id,
+            payableAccountId: payableAccount?._id,
+            supplierAdvanceAccountId: supplierAdvanceAccount?._id,
+            receivableAccountId: receivableAccount?._id,
+            customerAdvanceAccountId: customerAdvanceAccount?._id
+          });
+
+          await JournalEntry.create(
+            [{
+              businessId,
+              entryNumber: await nextJournalNumber(businessId),
+              date: data.paymentDate,
+              description: `${data.partyType} ${data.partyType === "Supplier" ? "payment" : "receipt"} ${payment.paymentNumber}`,
+              sourceType: "payment",
+              sourceId: payment._id,
+              postingType: "automatic",
+              status: "posted",
+              lines,
+              createdBy: userId,
+              postedBy: userId,
+              postedAt: new Date()
+            }],
+            { session }
+          );
+        });
+        break;
+      } catch (error) {
+        if (!isNumberingConflict(error)) {
+          throw error;
+        }
+        attempts += 1;
+        if (attempts >= 3) {
           throw new ApiError(
             409,
-            "Invoice balance changed; refresh and try again"
+            "Payment numbering conflict; please retry the payment"
           );
         }
-
-        if (allocation.invoiceType === "Purchase") {
-          invoice.paidAmount += allocation.amount;
-          invoice.dueAmount -= allocation.amount;
-          invoice.paymentStatus =
-            invoice.dueAmount === 0
-              ? "Paid"
-              : invoice.paidAmount > 0
-                ? "Partial"
-                : "Unpaid";
-        } else {
-          invoice.receivedAmount += allocation.amount;
-          invoice.dueAmount -= allocation.amount;
-          invoice.paymentStatus =
-            invoice.dueAmount === 0
-              ? "Paid"
-              : invoice.receivedAmount > 0
-                ? "Partial"
-                : "Unpaid";
-        }
-        await invoice.save({ session });
       }
-
-      const [payableAccount, supplierAdvanceAccount, receivableAccount, customerAdvanceAccount] =
-        await Promise.all([
-          allocated > 0 && data.partyType === "Supplier"
-            ? Account.findOne({ businessId, code: "2001" }).session(session)
-            : null,
-          advanceAmount > 0 && data.partyType === "Supplier"
-            ? Account.findOne({ businessId, code: "1301" }).session(session)
-            : null,
-          allocated > 0 && data.partyType === "Customer"
-            ? Account.findOne({ businessId, code: "1101" }).session(session)
-            : null,
-          advanceAmount > 0 && data.partyType === "Customer"
-            ? Account.findOne({ businessId, code: "2002" }).session(session)
-            : null
-        ]);
-
-      const lines = buildPaymentJournalLines({
-        partyType: data.partyType,
-        amount: data.amount,
-        allocated,
-        advanceAmount,
-        partyId: party._id,
-        cashAccountId: account._id,
-        payableAccountId: payableAccount?._id,
-        supplierAdvanceAccountId: supplierAdvanceAccount?._id,
-        receivableAccountId: receivableAccount?._id,
-        customerAdvanceAccountId: customerAdvanceAccount?._id
-      });
-
-      await JournalEntry.create(
-        [{
-          businessId,
-          entryNumber: await nextJournalNumber(businessId),
-          date: data.paymentDate,
-          description: `${data.partyType} ${data.partyType === "Supplier" ? "payment" : "receipt"} ${payment.paymentNumber}`,
-          sourceType: "payment",
-          sourceId: payment._id,
-          postingType: "automatic",
-          status: "posted",
-          lines,
-          createdBy: userId,
-          postedBy: userId,
-          postedAt: new Date()
-        }],
-        { session }
-      );
-    });
+    }
   } catch (error) {
     if (!error.message?.includes("Transaction numbers")) {
       throw error;
