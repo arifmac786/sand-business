@@ -17,12 +17,14 @@ import {
   Bell,
   ChevronLeft,
   Search,
-  X
+  X,
+  User,
+  Ellipsis
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setBusinessRole, toggleTheme } from "../../app/appSlice.js";
-import { useGetBusinessesQuery, useLogoutMutation } from "../../lib/api.js";
+import { useGetBusinessesQuery, useGetCurrentUserQuery, useLogoutMutation } from "../../lib/api.js";
 import { selectBusiness } from "../../app/appSlice.js";
 
 const navigation = [
@@ -58,6 +60,9 @@ export function AppLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { data: currentUserData } = useGetCurrentUserQuery();
+  const currentUser = currentUserData?.data?.user;
 
   const businesses = data?.data?.businesses || [];
   useEffect(() => {
@@ -128,6 +133,15 @@ export function AppLayout() {
         <div className="border-t p-3">
           <button
             type="button"
+            onClick={() => navigate("/profile")}
+            title={collapsed ? "Profile" : undefined}
+            className="sidebar-nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
+          >
+            <User size={18} />
+            {!collapsed && "My profile"}
+          </button>
+          <button
+            type="button"
             onClick={() => dispatch(toggleTheme())}
             title={collapsed ? "Theme" : undefined}
             className="sidebar-nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
@@ -187,6 +201,21 @@ export function AppLayout() {
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden sm:inline">Ctrl K</kbd>
             </button>
+            <button
+              type="button"
+              onClick={() => navigate("/profile")}
+              className="header-profile-button"
+              aria-label="Open profile"
+              title="Profile"
+            >
+              <span className="header-avatar">
+                {(currentUser?.name || "U").charAt(0).toUpperCase()}
+              </span>
+              <span className="hidden text-left lg:block">
+                <strong className="block max-w-28 truncate text-xs">{currentUser?.name || "User"}</strong>
+                <small className="block text-[10px] text-slate-500">View profile</small>
+              </span>
+            </button>
             <button type="button" onClick={() => setNotificationsOpen((value) => !value)} className="header-icon-button" aria-label="Notifications">
               <Bell size={18} />
               <span className="notification-dot" />
@@ -245,11 +274,60 @@ export function AppLayout() {
               <span>{label === "Chart of Accounts" ? "Accounts" : label}</span>
             </NavLink>
           ))}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className="mobile-bottom-nav-item"
+            aria-label="More navigation"
+          >
+            <Ellipsis size={20} />
+            <span>More</span>
+          </button>
         </nav>
         <div className="p-4 md:p-8">
           <Outlet />
         </div>
       </main>
+      {moreOpen && (
+        <div className="mobile-more-overlay md:hidden" role="dialog" aria-modal="true" aria-label="More menu">
+          <button type="button" className="mobile-more-backdrop" onClick={() => setMoreOpen(false)} aria-label="Close menu" />
+          <div className="mobile-more-sheet">
+            <div className="mobile-more-grabber" />
+            <div className="flex items-center justify-between px-4 pb-3">
+              <div>
+                <p className="text-base font-bold">All features</p>
+                <p className="mt-0.5 text-xs text-slate-500">Open any workspace module</p>
+              </div>
+              <button type="button" onClick={() => setMoreOpen(false)} className="header-icon-button" aria-label="Close menu">
+                <X size={17} />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-3 pb-5">
+              {navigation.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMoreOpen(false)}
+                  className={({ isActive }) =>
+                    `mobile-more-item ${isActive ? "active" : ""}`
+                  }
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+              <NavLink
+                to="/profile"
+                onClick={() => setMoreOpen(false)}
+                className={({ isActive }) => `mobile-more-item ${isActive ? "active" : ""}`}
+              >
+                <User size={18} />
+                <span>Profile</span>
+              </NavLink>
+            </div>
+          </div>
+        </div>
+      )}
       {searchOpen && (
         <div className="command-overlay" role="dialog" aria-modal="true" aria-label="Search navigation">
           <div className="command-panel">

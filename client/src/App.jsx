@@ -16,6 +16,7 @@ import {
 import { PurchasesPage } from "./features/purchases/PurchasesPage.jsx";
 import { SalesPage } from "./features/sales/SalesPage.jsx";
 import { CapitalPage } from "./features/capital/CapitalPage.jsx";
+import { ProfilePage } from "./features/profile/ProfilePage.jsx";
 import { useSelector } from "react-redux";
 
 function Placeholder({ title }) {
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="/expenses" element={<ExpensesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/capital" element={<CapitalPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

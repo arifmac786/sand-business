@@ -40,7 +40,7 @@ router.patch(
 );
 router.get(
   "/:businessId/members",
-  requireBusiness(["owner", "admin", "accountant"]),
+  requireBusiness(),
   asyncHandler(listMembers)
 );
 router.post(
