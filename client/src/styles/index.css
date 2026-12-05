@@ -143,3 +143,255 @@ body {
 .app-theme ::selection {
   background: rgb(37 99 235 / 20%);
 }
+
+.enterprise-sidebar,
+.enterprise-header,
+.notification-panel,
+.metric-card,
+.command-panel {
+  background: #fff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.enterprise-sidebar {
+  background: #0b1324;
+  border-color: #1b2940;
+  color: #dbe6f5;
+  transition: width 180ms ease;
+}
+
+.enterprise-sidebar .border-b,
+.enterprise-sidebar .border-t {
+  border-color: #1b2940;
+}
+
+.sidebar-icon-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid #253754;
+  border-radius: 8px;
+  color: #9fb0c8;
+}
+
+.sidebar-nav-item {
+  color: #9fb0c8;
+}
+
+.sidebar-nav-item:hover {
+  background: #152238;
+  color: #fff;
+}
+
+.sidebar-nav-item.active {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(37 99 235 / 18%);
+}
+
+.enterprise-main {
+  background:
+    radial-gradient(circle at 100% 0, rgb(219 234 254 / 42%), transparent 22rem),
+    #f4f7fb;
+  transition: padding-left 180ms ease;
+}
+
+.enterprise-header {
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(14px);
+}
+
+.header-search {
+  display: flex;
+  height: 40px;
+  min-width: 210px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  padding: 0 10px;
+  color: #64748b;
+  font-size: 13px;
+  background: #fff;
+}
+
+.header-search kbd {
+  margin-left: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 2px 5px;
+  background: #f8fafc;
+  font-size: 10px;
+}
+
+.header-icon-button {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #475569;
+}
+
+.notification-dot {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ef4444;
+}
+
+.notification-panel {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  width: 320px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 45px rgb(15 23 42 / 16%);
+}
+
+.notification-item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: left;
+}
+
+.notification-item:hover {
+  background: #f8fafc;
+}
+
+.notification-item strong,
+.notification-item small {
+  display: block;
+}
+
+.notification-item strong {
+  font-size: 12px;
+}
+
+.notification-item small {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.notification-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.metric-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgb(15 23 42 / 4%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgb(15 23 42 / 8%);
+}
+
+.command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding-top: 12vh;
+  background: rgb(15 23 42 / 40%);
+  backdrop-filter: blur(4px);
+}
+
+.command-panel {
+  width: min(560px, calc(100vw - 32px));
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgb(15 23 42 / 24%);
+  overflow: hidden;
+}
+
+.command-result {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border-radius: 9px;
+  padding: 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.command-result:hover {
+  background: #f1f5f9;
+}
+
+.dark.app-theme .enterprise-main {
+  background: #0b1220;
+}
+
+.dark.app-theme .enterprise-header,
+.dark.app-theme .header-search,
+.dark.app-theme .header-icon-button,
+.dark.app-theme .notification-panel,
+.dark.app-theme .metric-card,
+.dark.app-theme .command-panel {
+  border-color: #29364b;
+  background: #111c2e;
+  color: #e2e8f0;
+}
+
+.dark.app-theme .header-search kbd,
+.dark.app-theme .notification-item:hover,
+.dark.app-theme .command-result:hover {
+  background: #172338;
+  border-color: #29364b;
+}
+
+.dark.app-theme .notification-dot {
+  border-color: #111c2e;
+}
+
+@media (min-width: 768px) {
+  .enterprise-main {
+    padding-left: 256px;
+  }
+  .enterprise-main.sidebar-collapsed {
+    padding-left: 76px;
+  }
+}
+
+@media (max-width: 767px) {
+  .enterprise-main {
+    padding-left: 0;
+  }
+  .header-search {
+    min-width: 40px;
+    justify-content: center;
+  }
+  .notification-panel {
+    right: -44px;
+    width: min(320px, calc(100vw - 24px));
+  }
+}

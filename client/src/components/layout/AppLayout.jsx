@@ -13,8 +13,13 @@ import {
   Landmark,
   CircleDollarSign,
   ChartNoAxesCombined,
-  BadgeIndianRupee
+  BadgeIndianRupee,
+  Bell,
+  ChevronLeft,
+  Search,
+  X
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleTheme } from "../../app/appSlice.js";
 import { useGetBusinessesQuery, useLogoutMutation } from "../../lib/api.js";
@@ -41,8 +46,31 @@ export function AppLayout() {
   const businessId = useSelector((state) => state.app.businessId);
   const { data } = useGetBusinessesQuery();
   const [logout] = useLogoutMutation();
+  const [collapsed, setCollapsed] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const businesses = data?.data?.businesses || [];
+  const selectedBusiness = businesses.find((business) => business._id === businessId);
+  const searchResults = navigation.filter(({ label }) =>
+    label.toLowerCase().includes(search.toLowerCase())
+  );
+
+  useEffect(() => {
+    function handleShortcut(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setNotificationsOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   async function handleLogout() {
     await logout();
@@ -51,83 +79,121 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-800 bg-slate-950 text-white md:flex md:flex-col">
-        <div className="border-b border-slate-800 px-5 py-6">
-          <p className="font-bold tracking-tight text-white">Sand Manager</p>
-          <p className="mt-1 text-xs text-slate-400">Business accounting</p>
+      <aside className={`enterprise-sidebar fixed inset-y-0 left-0 hidden border-r md:flex md:flex-col ${collapsed ? "w-[76px]" : "w-64"}`}>
+        <div className="flex h-16 items-center justify-between border-b px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600 text-sm font-bold text-white shadow-lg shadow-blue-950/20">SM</div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">Sand Manager</p>
+                <p className="text-[11px] opacity-60">Enterprise suite</p>
+              </div>
+            )}
+          </div>
+          <button type="button" onClick={() => setCollapsed((value) => !value)} className="sidebar-icon-button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            <ChevronLeft className={`transition-transform ${collapsed ? "rotate-180" : ""}`} size={16} />
+          </button>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {navigation.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              title={collapsed ? label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                `sidebar-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-brand-600 text-white shadow-lg shadow-brand-950/30"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                    ? "active"
+                    : ""
                 }`
               }
             >
-              <Icon size={18} />
-              {label}
+              <Icon size={18} className="shrink-0" />
+              {!collapsed && <span>{label}</span>}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-slate-800 p-3">
+        <div className="border-t p-3">
           <button
             type="button"
             onClick={() => dispatch(toggleTheme())}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            title={collapsed ? "Theme" : undefined}
+            className="sidebar-nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
           >
             {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-            {theme === "dark" ? "Light mode" : "Dark mode"}
+            {!collapsed && (theme === "dark" ? "Light mode" : "Dark mode")}
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            title={collapsed ? "Logout" : undefined}
+            className="sidebar-nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
           >
             <LogOut size={18} />
-            Logout
+            {!collapsed && "Logout"}
           </button>
         </div>
       </aside>
 
-      <main className="min-h-screen bg-slate-50 md:pl-64 dark:bg-slate-950">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:px-8 dark:border-slate-800 dark:bg-slate-900/95">
-          <select
-            value={businessId}
-            onChange={(event) =>
-              dispatch(selectBusiness(event.target.value))
-            }
-            className="form-control max-w-64"
-          >
-            <option value="">Select business</option>
-            {businesses.map((business) => (
-              <option key={business._id} value={business._id}>
-                {business.name}
-              </option>
-            ))}
-          </select>
-          <div className="flex items-center gap-2">
+      <main className={`enterprise-main min-h-screen ${collapsed ? "sidebar-collapsed" : ""}`}>
+        <header className="enterprise-header sticky top-0 z-20 flex h-16 items-center justify-between border-b px-4 md:px-8">
+          <div className="flex items-center gap-3">
+            <div className="hidden min-w-52 md:block">
+              <select
+                value={businessId}
+                onChange={(event) => dispatch(selectBusiness(event.target.value))}
+                className="form-control"
+                aria-label="Selected business"
+              >
+                <option value="">Select business</option>
+                {businesses.map((business) => (
+                  <option key={business._id} value={business._id}>{business.name}</option>
+                ))}
+              </select>
+            </div>
+            {selectedBusiness && (
+              <div className="hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium md:flex">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {selectedBusiness.name}
+              </div>
+            )}
+          </div>
+          <div className="relative flex items-center gap-2">
+            <button type="button" onClick={() => setSearchOpen(true)} className="header-search" aria-label="Search">
+              <Search size={16} />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="hidden sm:inline">Ctrl K</kbd>
+            </button>
+            <button type="button" onClick={() => setNotificationsOpen((value) => !value)} className="header-icon-button" aria-label="Notifications">
+              <Bell size={18} />
+              <span className="notification-dot" />
+            </button>
             <button
               type="button"
               onClick={() => dispatch(toggleTheme())}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="header-icon-button md:hidden"
+              aria-label="Toggle theme"
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-              <span className="sr-only">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
             </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
-              aria-label="Logout"
-            >
-              <LogOut size={17} />
-            </button>
+            {notificationsOpen && (
+              <div className="notification-panel">
+                <div className="flex items-center justify-between border-b px-4 py-3">
+                  <p className="text-sm font-bold">Notifications</p>
+                  <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">2 new</span>
+                </div>
+                <div className="space-y-1 p-2">
+                  <button type="button" onClick={() => navigate("/reports")} className="notification-item">
+                    <span className="notification-icon bg-blue-50 text-blue-700">R</span>
+                    <span><strong>Monthly report ready</strong><small>Review your latest business summary.</small></span>
+                  </button>
+                  <button type="button" onClick={() => navigate("/payments")} className="notification-item">
+                    <span className="notification-icon bg-amber-50 text-amber-700">P</span>
+                    <span><strong>Payment activity</strong><small>Recent transactions are available.</small></span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 md:hidden">
@@ -152,6 +218,39 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+      {searchOpen && (
+        <div className="command-overlay" role="dialog" aria-modal="true" aria-label="Search navigation">
+          <div className="command-panel">
+            <div className="flex items-center gap-3 border-b px-4">
+              <Search size={18} className="text-slate-400" />
+              <input
+                autoFocus
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search pages..."
+                className="!mb-0 !border-0 !shadow-none"
+              />
+              <button type="button" onClick={() => setSearchOpen(false)} className="header-icon-button" aria-label="Close search">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2">
+              {searchResults.map(({ to, label, icon: Icon }) => (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={() => { navigate(to); setSearchOpen(false); setSearch(""); }}
+                  className="command-result"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-100"><Icon size={17} /></span>
+                  <span>{label}</span>
+                </button>
+              ))}
+              {searchResults.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">No pages found.</p>}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

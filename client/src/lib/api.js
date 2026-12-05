@@ -169,7 +169,13 @@ export const api = createApi({
       providesTags: ["Inventory"]
     }),
     getDashboard: builder.query({
-      query: (_businessId) => "/reports/dashboard",
+      query: (options) => {
+        const params = new URLSearchParams();
+        if (options?.from) params.set("from", options.from);
+        if (options?.to) params.set("to", options.to);
+        const query = params.toString();
+        return `/reports/dashboard${query ? `?${query}` : ""}`;
+      },
       providesTags: ["Report"]
     })
   })
