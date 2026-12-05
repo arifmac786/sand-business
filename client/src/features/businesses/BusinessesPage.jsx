@@ -53,47 +53,47 @@ export function BusinessesPage() {
     } catch (error) {
       toast.error(error?.data?.message || "Unable to create business");
     }
+  }
 
-    async function onAddMember(values) {
-      try {
-        await addMember({
-          businessId: managedBusiness._id,
-          email: values.email,
-          role: values.role,
-          status: values.status
-        }).unwrap();
-        toast.success("Team member added");
-        memberForm.reset({ role: "staff", status: "active" });
-        setMemberOpen(false);
-      } catch (error) {
-        toast.error(error?.data?.message || "Unable to add team member");
-      }
+  async function onAddMember(values) {
+    try {
+      await addMember({
+        businessId: managedBusiness._id,
+        email: values.email,
+        role: values.role,
+        status: values.status
+      }).unwrap();
+      toast.success("Team member added");
+      memberForm.reset({ role: "staff", status: "active" });
+      setMemberOpen(false);
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to add team member");
     }
+  }
 
-    async function changeMember(member, data) {
-      try {
-        await updateMember({
-          businessId: managedBusiness._id,
-          memberId: member._id,
-          ...data
-        }).unwrap();
-        toast.success("Team member updated");
-      } catch (error) {
-        toast.error(error?.data?.message || "Unable to update team member");
-      }
+  async function changeMember(member, data) {
+    try {
+      await updateMember({
+        businessId: managedBusiness._id,
+        memberId: member._id,
+        ...data
+      }).unwrap();
+      toast.success("Team member updated");
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to update team member");
     }
+  }
 
-    async function deleteMember(member) {
-      if (!window.confirm(`Remove ${member.userId?.name || "this member"} from the business?`)) return;
-      try {
-        await removeMember({
-          businessId: managedBusiness._id,
-          memberId: member._id
-        }).unwrap();
-        toast.success("Team member removed");
-      } catch (error) {
-        toast.error(error?.data?.message || "Unable to remove team member");
-      }
+  async function deleteMember(member) {
+    if (!window.confirm(`Remove ${member.userId?.name || "this member"} from the business?`)) return;
+    try {
+      await removeMember({
+        businessId: managedBusiness._id,
+        memberId: member._id
+      }).unwrap();
+      toast.success("Team member removed");
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to remove team member");
     }
   }
 
