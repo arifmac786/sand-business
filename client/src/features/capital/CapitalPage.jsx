@@ -11,6 +11,7 @@ import {
   useGetAccountsQuery,
   useGetGeneralLedgerQuery
 } from "../../lib/api.js";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 function toPaise(value) {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "").trim());
@@ -41,6 +42,8 @@ function today() {
 
 export function CapitalPage() {
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const [dialogType, setDialogType] = useState(null);
   const { data: accountsData } = useGetAccountsQuery(businessId, {
     skip: !businessId
@@ -120,11 +123,11 @@ export function CapitalPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setDialogType("OwnerDrawings")}>
+          <Button variant="secondary" disabled={!permissions.canManageCapital} onClick={() => setDialogType("OwnerDrawings")}>
             <ArrowDownToLine className="mr-2" size={16} />
             Owner withdrawal
           </Button>
-          <Button onClick={() => setDialogType("CapitalContribution")}>
+          <Button disabled={!permissions.canManageCapital} onClick={() => setDialogType("CapitalContribution")}>
             <Plus className="mr-2" size={16} />
             Add capital
           </Button>

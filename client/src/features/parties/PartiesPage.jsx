@@ -10,10 +10,13 @@ import { Button } from "../../components/ui/Button.jsx";
 import { Input } from "../../components/ui/Input.jsx";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.jsx";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 export function PartiesPage() {
   const [open, setOpen] = useState(false);
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data, isLoading } = useGetPartiesQuery(businessId, { skip: !businessId });
   const [createParty, { isLoading: creating }] = useCreatePartyMutation();
   const { register, handleSubmit, reset } = useForm({
@@ -47,7 +50,7 @@ export function PartiesPage() {
           <h1 className="text-2xl font-bold text-slate-900">Parties</h1>
           <p className="mt-1 text-sm text-slate-500">Suppliers and customers.</p>
         </div>
-        <Button onClick={() => setOpen(true)}>Add party</Button>
+        <Button onClick={() => setOpen(true)} disabled={!permissions.canManageParties}>Add party</Button>
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">

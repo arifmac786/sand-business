@@ -15,6 +15,7 @@ import {
   useGetPartiesQuery,
   useGetPurchasesQuery
 } from "../../lib/api.js";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 function rupeesToPaise(value) {
   const amount = String(value ?? "").trim();
@@ -48,6 +49,8 @@ function getLocalDateTime() {
 export function PurchasesPage() {
   const [open, setOpen] = useState(false);
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data: purchaseData, isLoading } = useGetPurchasesQuery(businessId, {
     skip: !businessId
   });
@@ -212,7 +215,7 @@ export function PurchasesPage() {
             Purchase invoices, supplier balances, and stock received.
           </p>
         </div>
-        <Button onClick={() => setOpen(true)} disabled={suppliers.length === 0}>
+        <Button onClick={() => setOpen(true)} disabled={!permissions.canCreatePurchase || suppliers.length === 0}>
           <Plus className="mr-2" size={16} />
           New purchase
         </Button>

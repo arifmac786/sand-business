@@ -17,6 +17,7 @@ import {
   useGetPurchasesQuery,
   useGetSalesQuery
 } from "../../lib/api.js";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 function rupeesToPaise(value) {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "").trim());
@@ -62,6 +63,8 @@ function initialValues() {
 export function SalesPage() {
   const [open, setOpen] = useState(false);
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data: salesData, isLoading } = useGetSalesQuery(businessId, {
     skip: !businessId
   });
@@ -172,7 +175,7 @@ export function SalesPage() {
             Invoices, customer balances, and sand stock sold.
           </p>
         </div>
-        <Button onClick={() => setOpen(true)}>
+        <Button onClick={() => setOpen(true)} disabled={!permissions.canCreateSale}>
           <Plus className="mr-2" size={16} />
           Add Sale
         </Button>

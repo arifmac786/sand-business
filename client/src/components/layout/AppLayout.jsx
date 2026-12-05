@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleTheme } from "../../app/appSlice.js";
+import { setBusinessRole, toggleTheme } from "../../app/appSlice.js";
 import { useGetBusinessesQuery, useLogoutMutation } from "../../lib/api.js";
 import { selectBusiness } from "../../app/appSlice.js";
 
@@ -60,6 +60,10 @@ export function AppLayout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const businesses = data?.data?.businesses || [];
+  useEffect(() => {
+    const selected = businesses.find((business) => business._id === businessId);
+    dispatch(setBusinessRole(selected?.role || ""));
+  }, [businessId, businesses, dispatch]);
   const selectedBusiness = businesses.find((business) => business._id === businessId);
   const searchResults = navigation.filter(({ label }) =>
     label.toLowerCase().includes(search.toLowerCase())

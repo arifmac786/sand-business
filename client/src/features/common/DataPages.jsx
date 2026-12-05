@@ -19,6 +19,7 @@ import {
   useGetInventoryReportQuery,
   useGetDashboardQuery
 } from "../../lib/api.js";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 const rupees = (paise) =>
   new Intl.NumberFormat("en-IN", {
@@ -81,6 +82,8 @@ function PageHeader({ title, description, action }) {
 
 export function AccountsPage() {
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data, isLoading } = useGetAccountsQuery(businessId, { skip: !businessId });
   const [seedAccounts, { isLoading: seeding }] = useSeedAccountsMutation();
   const accounts = data?.data?.accounts || [];
@@ -101,7 +104,7 @@ export function AccountsPage() {
       <PageHeader
         title="Chart of Accounts"
         description="Posted account balances are calculated from journals."
-        action={<Button onClick={handleSeed} disabled={seeding}>{seeding ? "Seeding..." : "Seed defaults"}</Button>}
+        action={<Button onClick={handleSeed} disabled={!permissions.canManageAccounts || seeding}>{seeding ? "Seeding..." : "Seed defaults"}</Button>}
       />
       <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
@@ -129,6 +132,8 @@ export function AccountsPage() {
 export function PaymentsPage() {
   const [open, setOpen] = useState(false);
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data, isLoading } = useGetPaymentsQuery(businessId, { skip: !businessId });
   const { data: partyData } = useGetPartiesQuery(businessId, { skip: !businessId });
   const { data: accountData } = useGetAccountsQuery(businessId, { skip: !businessId });
@@ -208,7 +213,7 @@ export function PaymentsPage() {
       <PageHeader
         title="Payments"
         description="Supplier payments and customer receipts."
-        action={<Button onClick={() => setOpen(true)}>New payment</Button>}
+        action={<Button onClick={() => setOpen(true)} disabled={!permissions.canCreatePayment}>New payment</Button>}
       />
       <TransactionTable
         loading={isLoading}
@@ -373,6 +378,8 @@ export function PaymentsPage() {
 export function ExpensesPage() {
   const [open, setOpen] = useState(false);
   const businessId = useSelector((state) => state.app.businessId);
+  const businessRole = useSelector((state) => state.app.businessRole);
+  const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data, isLoading, isError, error } = useGetExpensesQuery(businessId, { skip: !businessId });
   const {
     data: accountData,
@@ -430,7 +437,7 @@ export function ExpensesPage() {
       <PageHeader
         title="Expenses"
         description="Record and review business expenses."
-        action={<Button onClick={() => setOpen(true)}>Add expense</Button>}
+        action={<Button onClick={() => setOpen(true)} disabled={!permissions.canManageExpenses}>Add expense</Button>}
       />
       {isError ? (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">

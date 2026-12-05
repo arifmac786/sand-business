@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button.jsx";
 import { Input } from "../../components/ui/Input.jsx";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.jsx";
+import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
 
 export function BusinessesPage() {
   const [open, setOpen] = useState(false);
@@ -43,6 +44,8 @@ export function BusinessesPage() {
   const members = memberData?.data?.members || [];
   const canManageMembers =
     managedBusiness?.role === "owner" || managedBusiness?.role === "admin";
+  const currentPermissions =
+    ROLE_PERMISSIONS[managedBusiness?.role] || ROLE_PERMISSIONS.staff;
 
   async function onSubmit(values) {
     try {
@@ -147,6 +150,37 @@ export function BusinessesPage() {
               <p className="mt-1 text-sm text-slate-500">
                 People who can access {managedBusiness.name}.
               </p>
+            </div>
+            <div className="border-b border-slate-100 px-5 py-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Role access</p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">
+                {currentPermissions.label}: {currentPermissions.description}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {[
+                  ["Business", currentPermissions.canManageBusiness],
+                  ["Members", currentPermissions.canManageMembers],
+                  ["Parties", currentPermissions.canManageParties],
+                  ["Purchases", currentPermissions.canCreatePurchase],
+                  ["Sales", currentPermissions.canCreateSale],
+                  ["Payments", currentPermissions.canCreatePayment],
+                  ["Expenses", currentPermissions.canManageExpenses],
+                  ["Inventory", currentPermissions.canManageInventory],
+                  ["Accounts", currentPermissions.canManageAccounts],
+                  ["Capital", currentPermissions.canManageCapital]
+                ].map(([label, allowed]) => (
+                  <span
+                    key={label}
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                      allowed
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {allowed ? "Can " : "No "}{label}
+                  </span>
+                ))}
+              </div>
             </div>
             {canManageMembers && (
               <Button onClick={() => setMemberOpen(true)}>Add team member</Button>
