@@ -39,6 +39,14 @@ const navigation = [
   { to: "/capital", label: "Capital", icon: BadgeIndianRupee }
 ];
 
+const mobileNavigation = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/sales", label: "Sales", icon: ReceiptText },
+  { to: "/purchases", label: "Purchases", icon: ShoppingCart },
+  { to: "/inventory", label: "Inventory", icon: Package },
+  { to: "/reports", label: "Reports", icon: ChartNoAxesCombined }
+];
+
 export function AppLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -138,6 +146,17 @@ export function AppLayout() {
       <main className={`enterprise-main min-h-screen ${collapsed ? "sidebar-collapsed" : ""}`}>
         <header className="enterprise-header sticky top-0 z-20 flex h-16 items-center justify-between border-b px-4 md:px-8">
           <div className="flex items-center gap-3">
+            <select
+              value={businessId}
+              onChange={(event) => dispatch(selectBusiness(event.target.value))}
+              className="mobile-business-select md:hidden"
+              aria-label="Selected business"
+            >
+              <option value="">Business</option>
+              {businesses.map((business) => (
+                <option key={business._id} value={business._id}>{business.name}</option>
+              ))}
+            </select>
             <div className="hidden min-w-52 md:block">
               <select
                 value={businessId}
@@ -176,6 +195,15 @@ export function AppLayout() {
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="header-icon-button text-red-600 md:hidden"
+              aria-label="Logout"
+              title="Logout"
+            >
+              <LogOut size={17} />
+            </button>
             {notificationsOpen && (
               <div className="notification-panel">
                 <div className="flex items-center justify-between border-b px-4 py-3">
@@ -196,21 +224,21 @@ export function AppLayout() {
             )}
           </div>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 md:hidden">
-          {navigation.map(({ to, label, icon: Icon }) => (
+        <nav className="mobile-bottom-nav md:hidden" aria-label="Mobile navigation">
+          {mobileNavigation.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                `flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${
+                `mobile-bottom-nav-item ${
                   isActive
-                    ? "bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-blue-200"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    ? "active"
+                    : ""
                 }`
               }
             >
-              <Icon size={15} />
-              {label}
+              <Icon size={19} />
+              <span>{label === "Chart of Accounts" ? "Accounts" : label}</span>
             </NavLink>
           ))}
         </nav>
