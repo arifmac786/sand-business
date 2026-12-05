@@ -565,6 +565,7 @@ export function InventoryPage() {
 export function ReportsPage() {
   const businessId = useSelector((state) => state.app.businessId);
   const { data, isLoading } = useGetDashboardQuery(businessId, { skip: !businessId });
+  const [downloading, setDownloading] = useState(false);
   const report = data?.data?.report;
   if (!businessId) return <p className="text-sm text-slate-500">Select a business first.</p>;
   const items = [
@@ -575,9 +576,45 @@ export function ReportsPage() {
     ["Accounts receivable", rupees(report?.accountsReceivable)],
     ["Accounts payable", rupees(report?.accountsPayable)]
   ];
+  async function downloadReport() {
+    setDownloading(true);
+    try {
+      const baseUrl = import.meta.env.DEV
+        ? import.meta.env.VITE_API_URL || "/api/v1"
+        : "/api/v1";
+      const response = await fetch(`${baseUrl}/reports/dashboard/export.csv`, {
+        credentials: "include",
+        headers: { "x-business-id": businessId }
+      });
+      if (!response.ok) throw new Error("Unable to download report.");
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `business-report-${today()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Report downloaded.");
+    } catch (error) {
+      toast.error(error.message || "Unable to download report.");
+    } finally {
+      setDownloading(false);
+    }
+  }
   return (
     <div>
-      <PageHeader title="Reports" description="Accounting summaries derived from posted records." />
+      <PageHeader
+        title="Reports"
+        description="Accounting summaries derived from posted records."
+        action={
+          <Button onClick={downloadReport} disabled={!report || downloading}>
+            {downloading ? "Downloading..." : "Download CSV"}
+          </Button>
+        }
+      />
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {items.map(([label, value]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white p-5">

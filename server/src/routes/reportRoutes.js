@@ -15,7 +15,8 @@ import {
   profitAndLoss,
   balanceSheet,
   dayBook,
-  dashboard
+  dashboard,
+  dashboardCsv
 } from "../controllers/reportController.js";
 
 const router = Router();
@@ -63,6 +64,12 @@ router.get(
   validate(dateRangeSchema),
   requireBusiness(),
   asyncHandler(dashboard)
+);
+router.get(
+  "/dashboard/export.csv",
+  validate(dateRangeSchema),
+  requireBusiness(),
+  asyncHandler(dashboardCsv)
 );
 
 export default router;

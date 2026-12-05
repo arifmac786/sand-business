@@ -96,3 +96,35 @@ export async function dashboard(req, res) {
   );
   res.status(response.statusCode).json(response.body);
 }
+
+export async function dashboardCsv(req, res) {
+  const report = await getDashboard(req.businessId, req.query);
+  const paiseToRupees = (paise) => ((paise || 0) / 100).toFixed(2);
+  const escapeCsv = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const rows = [
+    ["Report", "Value", "Unit"],
+    ["Remaining cash / bank balance", paiseToRupees(report.remainingBalance), "INR"],
+    ["Cash balance", paiseToRupees(report.cashBalance), "INR"],
+    ["Bank balance", paiseToRupees(report.bankBalance), "INR"],
+    ["Gross profit", paiseToRupees(report.grossProfit), "INR"],
+    ["Net profit", paiseToRupees(report.netProfit), "INR"],
+    ["Total sales", paiseToRupees(report.totalSales), "INR"],
+    ["Total purchases", paiseToRupees(report.totalPurchases), "INR"],
+    ["Total expenses", paiseToRupees(report.totalExpenses), "INR"],
+    ["Accounts receivable", paiseToRupees(report.accountsReceivable), "INR"],
+    ["Accounts payable", paiseToRupees(report.accountsPayable), "INR"],
+    ["Inventory value", paiseToRupees(report.inventoryValuePaise), "INR"],
+    ["Total stock received", report.totalStockReceivedQuantity || 0, "base units"],
+    ["Total stock sold", report.totalSoldQuantity || 0, "base units"],
+    ["Remaining stock", report.remainingStockQuantity || 0, "base units"]
+  ];
+  const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+  const date = new Date().toISOString().slice(0, 10);
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="business-report-${date}.csv"`
+  );
+  res.status(200).send(`\uFEFF${csv}`);
+}

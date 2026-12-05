@@ -111,6 +111,14 @@ describe("Express application foundation", () => {
     expect(response.status).toBe(401);
   });
 
+  it("requires authentication for report CSV downloads", async () => {
+    const response = await request(app).get(
+      "/api/v1/reports/dashboard/export.csv"
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it("requires authentication for dashboard and P&L reports", async () => {
     const pnlResponse = await request(app).get(
       "/api/v1/reports/profit-and-loss"
