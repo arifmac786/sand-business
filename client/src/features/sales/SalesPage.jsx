@@ -15,9 +15,11 @@ import {
   useGetInventoryReportQuery,
   useGetPartiesQuery,
   useGetPurchasesQuery,
-  useGetSalesQuery
+  useGetSalesQuery,
+  useGetBusinessesQuery
 } from "../../lib/api.js";
 import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
+import { InvoicePreview } from "../../components/invoices/InvoicePreview.jsx";
 
 function rupeesToPaise(value) {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "").trim());
@@ -62,12 +64,14 @@ function initialValues() {
 
 export function SalesPage() {
   const [open, setOpen] = useState(false);
+  const [invoice, setInvoice] = useState(null);
   const businessId = useSelector((state) => state.app.businessId);
   const businessRole = useSelector((state) => state.app.businessRole);
   const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
   const { data: salesData, isLoading } = useGetSalesQuery(businessId, {
     skip: !businessId
   });
+  const { data: businessData } = useGetBusinessesQuery();
   const { data: purchaseData } = useGetPurchasesQuery(businessId, {
     skip: !businessId
   });
@@ -130,7 +134,7 @@ export function SalesPage() {
         ? rupeesToPaise(values.receivedAmount)
         : 0;
 
-      await createSale({
+      const result = await createSale({
         customerId: values.customerId,
         saleDate: new Date(values.saleDate).toISOString(),
         vehicleNumber: values.vehicleChoice === "__custom__"
@@ -155,6 +159,11 @@ export function SalesPage() {
       }).unwrap();
 
       toast.success("Sale recorded");
+      setInvoice({
+        kind: "sale",
+        transaction: result?.data?.sale,
+        party: customers.find((customer) => customer._id === values.customerId)
+      });
       reset(initialValues());
       setOpen(false);
     } catch (error) {
@@ -209,12 +218,13 @@ export function SalesPage() {
               <th className="px-5 py-3">Total</th>
               <th className="px-5 py-3">Due</th>
               <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3">Invoice</th>
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td className="px-5 py-6 text-slate-500" colSpan="6">Loading sales...</td></tr>}
+            {isLoading && <tr><td className="px-5 py-6 text-slate-500" colSpan="7">Loading sales...</td></tr>}
             {!isLoading && !sales.length && (
-              <tr><td className="px-5 py-10 text-center text-slate-500" colSpan="6">No sales recorded yet.</td></tr>
+              <tr><td className="px-5 py-10 text-center text-slate-500" colSpan="7">No sales recorded yet.</td></tr>
             )}
             {sales.map((sale) => (
               <tr key={sale._id} className="border-t border-slate-100">
@@ -224,6 +234,18 @@ export function SalesPage() {
                 <td className="px-5 py-4 font-medium text-slate-900">{formatPaise(sale.totalAmount)}</td>
                 <td className="px-5 py-4 text-slate-700">{formatPaise(sale.dueAmount)}</td>
                 <td className="px-5 py-4"><StatusBadge status={sale.paymentStatus}>{sale.paymentStatus}</StatusBadge></td>
+                <td className="px-5 py-4">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setInvoice({
+                      kind: "sale",
+                      transaction: sale,
+                      party: sale.customerId
+                    })}
+                  >
+                    View invoice
+                  </Button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -434,6 +456,16 @@ export function SalesPage() {
           </div>
         </form>
       </Modal>
+      <InvoicePreview
+        open={Boolean(invoice)}
+        onClose={() => setInvoice(null)}
+        kind="sale"
+        transaction={invoice?.transaction}
+        business={(businessData?.data?.businesses || []).find(
+          (business) => business._id === businessId
+        )}
+        party={invoice?.party}
+      />
     </div>
   );
 }

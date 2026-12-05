@@ -11,11 +11,13 @@ import {
   useCreatePurchaseMutation,
   useGetAccountsQuery,
   useGetGeneralLedgerQuery,
+  useGetBusinessesQuery,
   useGetInventoryLotsQuery,
   useGetPartiesQuery,
   useGetPurchasesQuery
 } from "../../lib/api.js";
 import { ROLE_PERMISSIONS } from "../../lib/permissions.js";
+import { InvoicePreview } from "../../components/invoices/InvoicePreview.jsx";
 
 function rupeesToPaise(value) {
   const amount = String(value ?? "").trim();
@@ -48,6 +50,7 @@ function getLocalDateTime() {
 
 export function PurchasesPage() {
   const [open, setOpen] = useState(false);
+  const [invoice, setInvoice] = useState(null);
   const businessId = useSelector((state) => state.app.businessId);
   const businessRole = useSelector((state) => state.app.businessRole);
   const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
@@ -65,6 +68,7 @@ export function PurchasesPage() {
   const { data: partyData } = useGetPartiesQuery(businessId, {
     skip: !businessId
   });
+  const { data: businessData } = useGetBusinessesQuery();
   const { data: accountData } = useGetAccountsQuery(businessId, {
     skip: !businessId
   });
@@ -165,7 +169,7 @@ export function PurchasesPage() {
         ? rupeesToPaise(values.paidAmount)
         : 0;
 
-      await createPurchase({
+      const result = await createPurchase({
         supplierId: values.supplierId,
         purchaseDate: new Date(values.purchaseDate).toISOString(),
         invoiceNumber: values.invoiceNumber || undefined,
@@ -178,6 +182,11 @@ export function PurchasesPage() {
       }).unwrap();
 
       toast.success("Purchase recorded");
+      setInvoice({
+        kind: "purchase",
+        transaction: result?.data?.purchase,
+        party: suppliers.find((supplier) => supplier._id === values.supplierId)
+      });
       reset({
         purchaseDate: getLocalDateTime(),
         unloadingPlace: "",
@@ -245,19 +254,20 @@ export function PurchasesPage() {
               <th className="px-5 py-3">Due</th>
               <th className="px-5 py-3">Status</th>
               <th className="px-5 py-3">Stock sale status</th>
+              <th className="px-5 py-3">Bill</th>
             </tr>
           </thead>
           <tbody>
             {isLoading && (
               <tr>
-                <td className="px-5 py-6 text-slate-500" colSpan="9">
+                <td className="px-5 py-6 text-slate-500" colSpan="10">
                   Loading purchases...
                 </td>
               </tr>
             )}
             {!isLoading && purchases.length === 0 && (
               <tr>
-                <td className="px-5 py-10 text-center text-slate-500" colSpan="9">
+                <td className="px-5 py-10 text-center text-slate-500" colSpan="10">
                   No purchases yet. Use “New purchase” to record the first one.
                 </td>
               </tr>
@@ -305,6 +315,18 @@ export function PurchasesPage() {
                           {stockStatus.remaining} / {stockStatus.received} base units remaining
                         </p>
                       )}
+                  </td>
+                  <td className="px-5 py-4">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setInvoice({
+                          kind: "purchase",
+                          transaction: purchase,
+                          party: purchase.supplierId
+                        })}
+                      >
+                        View bill
+                      </Button>
                   </td>
                 </tr>
               );
@@ -563,6 +585,16 @@ export function PurchasesPage() {
           </div>
         </form>
       </Modal>
+      <InvoicePreview
+        open={Boolean(invoice)}
+        onClose={() => setInvoice(null)}
+        kind="purchase"
+        transaction={invoice?.transaction}
+        business={(businessData?.data?.businesses || []).find(
+          (business) => business._id === businessId
+        )}
+        party={invoice?.party}
+      />
     </div>
   );
 }
