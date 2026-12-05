@@ -16,17 +16,28 @@ export function DashboardPage() {
 
   if (!businessId) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+      <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm" style={{ backgroundColor: "#ffffff", color: "#64748b" }}>
         Select or create a business to view its dashboard.
       </div>
     );
   }
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Loading dashboard...</p>;
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Loading dashboard">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+          <div key={item} className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+        ))}
+      </div>
+    );
   }
   if (isError) {
-    return <p className="text-sm text-red-600">Unable to load dashboard.</p>;
+    return (
+      <div className="rounded-xl border border-red-200 p-6" style={{ backgroundColor: "#fff", color: "#b91c1c" }}>
+        <p className="font-semibold">Unable to load dashboard.</p>
+        <p className="mt-1 text-sm">Check your connection and refresh the page.</p>
+      </div>
+    );
   }
 
   const report = data?.data?.report || {};
@@ -43,9 +54,9 @@ export function DashboardPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Command center</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Business overview</h1>
-          <p className="mt-1 text-sm text-slate-500">Real-time financial and operational performance.</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: "#2563eb" }}>Command center</p>
+          <h1 className="mt-1 text-2xl font-bold" style={{ color: "var(--app-heading, #0f172a)" }}>Business overview</h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--app-muted, #64748b)" }}>Real-time financial and operational performance.</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs font-semibold text-slate-500">

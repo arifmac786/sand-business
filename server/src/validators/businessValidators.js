@@ -32,9 +32,12 @@ export const memberSchema = z.object({
     businessId: z.string().regex(/^[0-9a-fA-F]{24}$/)
   }),
   body: z.object({
-    userId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+    email: z.string().trim().email().max(254).optional(),
+    userId: z.string().regex(/^[0-9a-fA-F]{24}$/).optional(),
     role: z.enum(["owner", "admin", "accountant", "manager", "staff"]),
     status: z.enum(["active", "inactive", "invited"]).optional()
+  }).refine((value) => value.email || value.userId, {
+    message: "Provide member email or userId"
   })
 });
 

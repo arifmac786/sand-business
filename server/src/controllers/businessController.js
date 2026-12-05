@@ -87,6 +87,19 @@ export async function createMember(req, res) {
     req.user._id,
     req.body
   );
+  await recordAudit({
+    businessId: req.business._id,
+    userId: req.user._id,
+    action: "BUSINESS_MEMBER_ADDED",
+    entityType: "BusinessMember",
+    entityId: member._id,
+    newData: {
+      userId: member.userId,
+      role: member.role,
+      status: member.status
+    },
+    req
+  });
   const response = new ApiResponse(
     201,
     { member },
@@ -101,6 +114,15 @@ export async function updateMemberRecord(req, res) {
     req.params.memberId,
     req.body
   );
+  await recordAudit({
+    businessId: req.business._id,
+    userId: req.user._id,
+    action: "BUSINESS_MEMBER_UPDATED",
+    entityType: "BusinessMember",
+    entityId: member._id,
+    newData: { role: member.role, status: member.status },
+    req
+  });
   const response = new ApiResponse(
     200,
     { member },
@@ -114,6 +136,15 @@ export async function removeMemberRecord(req, res) {
     req.business._id,
     req.params.memberId
   );
+  await recordAudit({
+    businessId: req.business._id,
+    userId: req.user._id,
+    action: "BUSINESS_MEMBER_REMOVED",
+    entityType: "BusinessMember",
+    entityId: member._id,
+    previousData: { role: member.role, status: member.status },
+    req
+  });
   const response = new ApiResponse(
     200,
     { member },

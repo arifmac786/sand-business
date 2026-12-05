@@ -25,6 +25,7 @@ export const api = createApi({
     "Inventory",
     "Payment",
     "Expense",
+    "BusinessMember",
     "Report"
   ],
   endpoints: (builder) => ({
@@ -66,6 +67,33 @@ export const api = createApi({
         body
       }),
       invalidatesTags: ["Business"]
+    }),
+    getBusinessMembers: builder.query({
+      query: (businessId) => `/businesses/${businessId}/members`,
+      providesTags: ["BusinessMember"]
+    }),
+    addBusinessMember: builder.mutation({
+      query: ({ businessId, ...body }) => ({
+        url: `/businesses/${businessId}/members`,
+        method: "POST",
+        body
+      }),
+      invalidatesTags: ["Business", "BusinessMember"]
+    }),
+    updateBusinessMember: builder.mutation({
+      query: ({ businessId, memberId, ...body }) => ({
+        url: `/businesses/${businessId}/members/${memberId}`,
+        method: "PATCH",
+        body
+      }),
+      invalidatesTags: ["Business", "BusinessMember"]
+    }),
+    removeBusinessMember: builder.mutation({
+      query: ({ businessId, memberId }) => ({
+        url: `/businesses/${businessId}/members/${memberId}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Business", "BusinessMember"]
     }),
     getParties: builder.query({
       query: (_businessId) => "/parties",
@@ -188,6 +216,10 @@ export const {
   useLogoutMutation,
   useGetBusinessesQuery,
   useCreateBusinessMutation,
+  useGetBusinessMembersQuery,
+  useAddBusinessMemberMutation,
+  useUpdateBusinessMemberMutation,
+  useRemoveBusinessMemberMutation,
   useGetPartiesQuery,
   useCreatePartyMutation,
   useGetAccountsQuery,

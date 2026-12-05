@@ -7,6 +7,8 @@
   color: #0f172a;
   background: #f3f6fb;
   color-scheme: light;
+  --app-heading: #0f172a;
+  --app-muted: #64748b;
 }
 
 * {
@@ -28,6 +30,8 @@ body {
 .dark.app-theme {
   color-scheme: dark;
   background: #0b1220;
+  --app-heading: #e2e8f0;
+  --app-muted: #9aa9bd;
 }
 
 .app-theme input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),

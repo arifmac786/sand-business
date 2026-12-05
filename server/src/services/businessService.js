@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
 import { Business } from "../models/Business.js";
 import { BusinessMember } from "../models/BusinessMember.js";
+import { User } from "../models/User.js";
 
 export async function createBusiness(userId, data) {
   const session = await mongoose.startSession();
@@ -70,9 +71,24 @@ export async function updateBusiness(business, data) {
 }
 
 export async function addMember(businessId, invitedBy, data) {
+  let userId = data.userId;
+  if (!userId && data.email) {
+    const user = await User.findOne({
+      email: data.email.toLowerCase(),
+      isActive: true
+    }).select("_id");
+    if (!user) {
+      throw new ApiError(
+        404,
+        "No active account exists with this email. Ask the person to register first."
+      );
+    }
+    userId = user._id;
+  }
+
   const existing = await BusinessMember.findOne({
     businessId,
-    userId: data.userId
+    userId
   });
 
   if (existing) {
@@ -81,7 +97,7 @@ export async function addMember(businessId, invitedBy, data) {
 
   return BusinessMember.create({
     businessId,
-    userId: data.userId,
+    userId,
     role: data.role,
     status: data.status || "active",
     invitedBy
