@@ -7,17 +7,12 @@ import { JournalEntry } from "../models/JournalEntry.js";
 import { StockMovement } from "../models/StockMovement.js";
 import { StockLot } from "../models/StockLot.js";
 import { ApiError } from "../utils/ApiError.js";
+import { nextDocumentNumber } from "../utils/numbering.js";
 import {
   getStockReport,
   getWeightedAverageCostPaise,
   ensureStockLotsInitialized
 } from "./inventoryService.js";
-
-async function nextJournalNumber(businessId) {
-  const count = await JournalEntry.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
-}
 
 async function nextSaleInvoiceNumber(businessId, session) {
   const year = new Date().getUTCFullYear();
@@ -256,7 +251,12 @@ export async function createSale(businessId, userId, data) {
       await JournalEntry.create(
         [{
           businessId,
-          entryNumber: await nextJournalNumber(businessId),
+          entryNumber: await nextDocumentNumber(
+            JournalEntry,
+            businessId,
+            "entryNumber",
+            `JE-${new Date().getUTCFullYear()}-`
+          ),
           date: data.saleDate,
           description: `Sale ${sale.invoiceNumber} - ${customer.name}`,
           sourceType: "sale",

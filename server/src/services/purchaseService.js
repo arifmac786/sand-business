@@ -6,20 +6,9 @@ import { JournalEntry } from "../models/JournalEntry.js";
 import { StockMovement } from "../models/StockMovement.js";
 import { StockLot } from "../models/StockLot.js";
 import { ApiError } from "../utils/ApiError.js";
+import { nextDocumentNumber } from "../utils/numbering.js";
 import { assertWithinOwnerCapital } from "./purchaseFunding.js";
 import { ensureStockLotsInitialized } from "./inventoryService.js";
-
-async function nextPurchaseNumber(businessId) {
-  const count = await Purchase.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `PUR-${year}-${String(count + 1).padStart(6, "0")}`;
-}
-
-async function nextJournalNumber(businessId) {
-  const count = await JournalEntry.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
-}
 
 export async function createPurchase(businessId, userId, data) {
   const supplier = await Party.findOne({
@@ -129,7 +118,12 @@ export async function createPurchase(businessId, userId, data) {
     }
   }
 
-  const purchaseNumber = await nextPurchaseNumber(businessId);
+  const purchaseNumber = await nextDocumentNumber(
+    Purchase,
+    businessId,
+    "purchaseNumber",
+    `PUR-${new Date().getUTCFullYear()}-`
+  );
   const basePurchaseData = {
     businessId,
     purchaseNumber,
@@ -194,7 +188,12 @@ export async function createPurchase(businessId, userId, data) {
       await JournalEntry.create(
         [{
           businessId,
-          entryNumber: await nextJournalNumber(businessId),
+          entryNumber: await nextDocumentNumber(
+            JournalEntry,
+            businessId,
+            "entryNumber",
+            `JE-${new Date().getUTCFullYear()}-`
+          ),
           date: data.purchaseDate,
           description: `Purchase ${purchase.purchaseNumber} - ${supplier.name}`,
           sourceType: "purchase",

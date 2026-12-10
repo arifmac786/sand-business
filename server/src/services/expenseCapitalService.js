@@ -4,18 +4,7 @@ import { CapitalTransaction } from "../models/CapitalTransaction.js";
 import { Account } from "../models/Account.js";
 import { JournalEntry } from "../models/JournalEntry.js";
 import { ApiError } from "../utils/ApiError.js";
-
-async function nextNumber(model, prefix, businessId) {
-  const count = await model.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
-}
-
-async function nextJournalNumber(businessId) {
-  const count = await JournalEntry.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
-}
+import { nextDocumentNumber } from "../utils/numbering.js";
 
 function expenseAccountCode(category) {
   if (category === "Transport" || category === "Fuel" ||
@@ -55,7 +44,12 @@ export async function createExpense(businessId, userId, data) {
       [expense] = await Expense.create(
         [{
           businessId,
-          expenseNumber: await nextNumber(Expense, "EXP", businessId),
+          expenseNumber: await nextDocumentNumber(
+            Expense,
+            businessId,
+            "expenseNumber",
+            `EXP-${new Date().getUTCFullYear()}-`
+          ),
           category: data.category,
           amount: data.amount,
           paymentAccountId: paymentAccount._id,
@@ -70,7 +64,12 @@ export async function createExpense(businessId, userId, data) {
       await JournalEntry.create(
         [{
           businessId,
-          entryNumber: await nextJournalNumber(businessId),
+          entryNumber: await nextDocumentNumber(
+            JournalEntry,
+            businessId,
+            "entryNumber",
+            `JE-${new Date().getUTCFullYear()}-`
+          ),
           date: data.expenseDate,
           description: `Expense ${expense.expenseNumber}: ${data.description}`,
           sourceType: "expense",
@@ -144,16 +143,19 @@ export async function createCapitalTransaction(businessId, userId, data) {
 
   const session = await mongoose.startSession();
   let transaction;
+  const transactionPrefix =
+    data.transactionType === "CapitalContribution" ? "CAP" : "DRAW";
 
   try {
     await session.withTransaction(async () => {
       [transaction] = await CapitalTransaction.create(
         [{
           businessId,
-          transactionNumber: await nextNumber(
+          transactionNumber: await nextDocumentNumber(
             CapitalTransaction,
-            data.transactionType === "CapitalContribution" ? "CAP" : "DRAW",
-            businessId
+            businessId,
+            "transactionNumber",
+            `${transactionPrefix}-${new Date().getUTCFullYear()}-`
           ),
           transactionType: data.transactionType,
           accountId: cashAccount._id,
@@ -175,7 +177,12 @@ export async function createCapitalTransaction(businessId, userId, data) {
       await JournalEntry.create(
         [{
           businessId,
-          entryNumber: await nextJournalNumber(businessId),
+          entryNumber: await nextDocumentNumber(
+            JournalEntry,
+            businessId,
+            "entryNumber",
+            `JE-${new Date().getUTCFullYear()}-`
+          ),
           date: data.date,
           description: transaction.description,
           sourceType: "capital",

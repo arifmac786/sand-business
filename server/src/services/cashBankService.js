@@ -3,18 +3,7 @@ import { Account } from "../models/Account.js";
 import { JournalEntry } from "../models/JournalEntry.js";
 import { CashBankTransaction } from "../models/CashBankTransaction.js";
 import { ApiError } from "../utils/ApiError.js";
-
-async function nextTransactionNumber(businessId) {
-  const count = await CashBankTransaction.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `CB-${year}-${String(count + 1).padStart(6, "0")}`;
-}
-
-async function nextJournalNumber(businessId) {
-  const count = await JournalEntry.countDocuments({ businessId });
-  const year = new Date().getUTCFullYear();
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
-}
+import { nextDocumentNumber } from "../utils/numbering.js";
 
 export async function createTransfer(businessId, userId, data) {
   const [fromAccount, toAccount] = await Promise.all([
@@ -44,7 +33,12 @@ export async function createTransfer(businessId, userId, data) {
       [transaction] = await CashBankTransaction.create(
         [{
           businessId,
-          transactionNumber: await nextTransactionNumber(businessId),
+          transactionNumber: await nextDocumentNumber(
+            CashBankTransaction,
+            businessId,
+            "transactionNumber",
+            `CB-${new Date().getUTCFullYear()}-`
+          ),
           transactionType: "Transfer",
           fromAccountId: fromAccount._id,
           toAccountId: toAccount._id,
@@ -62,7 +56,12 @@ export async function createTransfer(businessId, userId, data) {
       await JournalEntry.create(
         [{
           businessId,
-          entryNumber: await nextJournalNumber(businessId),
+          entryNumber: await nextDocumentNumber(
+            JournalEntry,
+            businessId,
+            "entryNumber",
+            `JE-${new Date().getUTCFullYear()}-`
+          ),
           date: data.date,
           description:
             data.description ||

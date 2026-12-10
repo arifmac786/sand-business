@@ -2,12 +2,7 @@ import mongoose from "mongoose";
 import { Account } from "../models/Account.js";
 import { JournalEntry } from "../models/JournalEntry.js";
 import { ApiError } from "../utils/ApiError.js";
-
-async function nextEntryNumber(businessId) {
-  const year = new Date().getUTCFullYear();
-  const count = await JournalEntry.countDocuments({ businessId });
-  return `JE-${year}-${String(count + 1).padStart(6, "0")}`;
-}
+import { nextDocumentNumber } from "../utils/numbering.js";
 
 async function validateAccounts(businessId, lines) {
   const accountIds = [...new Set(lines.map((line) => line.accountId))];
@@ -40,7 +35,12 @@ export async function createJournal(businessId, userId, data) {
 
   await validateAccounts(businessId, data.lines);
 
-  const entryNumber = await nextEntryNumber(businessId);
+  const entryNumber = await nextDocumentNumber(
+    JournalEntry,
+    businessId,
+    "entryNumber",
+    `JE-${new Date().getUTCFullYear()}-`
+  );
   const shouldPost = data.status !== "draft";
   const entry = await JournalEntry.create({
     businessId,
@@ -105,7 +105,12 @@ export async function reverseJournal(businessId, userId, journalId) {
         [
           {
             businessId,
-            entryNumber: await nextEntryNumber(businessId),
+            entryNumber: await nextDocumentNumber(
+              JournalEntry,
+              businessId,
+              "entryNumber",
+              `JE-${new Date().getUTCFullYear()}-`
+            ),
             date: new Date(),
             description: `Reversal of ${original.entryNumber}: ${original.description}`,
             sourceType: "journal-reversal",
@@ -137,7 +142,12 @@ export async function reverseJournal(businessId, userId, journalId) {
     if (error.message?.includes("Transaction numbers")) {
       reversal = await JournalEntry.create({
         businessId,
-        entryNumber: await nextEntryNumber(businessId),
+        entryNumber: await nextDocumentNumber(
+          JournalEntry,
+          businessId,
+          "entryNumber",
+          `JE-${new Date().getUTCFullYear()}-`
+        ),
         date: new Date(),
         description: `Reversal of ${original.entryNumber}: ${original.description}`,
         sourceType: "journal-reversal",
