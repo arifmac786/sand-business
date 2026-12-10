@@ -3,8 +3,15 @@ import { asyncHandler } from "../middleware/asyncHandler.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { requireBusiness } from "../middleware/businessContext.js";
 import { validate } from "../middleware/validate.js";
-import { createPurchaseSchema } from "../validators/purchaseValidators.js";
-import { create, list } from "../controllers/purchaseController.js";
+import {
+  createPurchaseSchema,
+  updatePurchaseInvoiceNumberSchema
+} from "../validators/purchaseValidators.js";
+import {
+  create,
+  list,
+  updateInvoiceNumber
+} from "../controllers/purchaseController.js";
 
 const router = Router();
 
@@ -20,6 +27,12 @@ router.get(
   "/",
   requireBusiness(),
   asyncHandler(list)
+);
+router.patch(
+  "/:purchaseId/invoice-number",
+  validate(updatePurchaseInvoiceNumberSchema),
+  requireBusiness(["owner", "admin", "accountant", "manager"]),
+  asyncHandler(updateInvoiceNumber)
 );
 
 export default router;

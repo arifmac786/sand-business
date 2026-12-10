@@ -1,7 +1,8 @@
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {
   createPurchase,
-  listPurchases
+  listPurchases,
+  updatePurchaseInvoiceNumber
 } from "../services/purchaseService.js";
 
 export async function create(req, res) {
@@ -24,6 +25,20 @@ export async function list(req, res) {
     200,
     { purchases },
     "Purchases retrieved"
+  );
+  res.status(response.statusCode).json(response.body);
+}
+
+export async function updateInvoiceNumber(req, res) {
+  const purchase = await updatePurchaseInvoiceNumber(
+    req.businessId,
+    req.params.purchaseId,
+    req.body.invoiceNumber
+  );
+  const response = new ApiResponse(
+    200,
+    { purchase },
+    "Purchase invoice number updated"
   );
   res.status(response.statusCode).json(response.body);
 }

@@ -260,6 +260,78 @@ export async function createPurchase(businessId, userId, data) {
   return purchase;
 }
 
+export async function updatePurchaseInvoiceNumber(
+  businessId,
+  purchaseId,
+  invoiceNumber
+) {
+  const session = await mongoose.startSession();
+  let purchase;
+
+  try {
+    await session.withTransaction(async () => {
+      purchase = await Purchase.findOne({
+        _id: purchaseId,
+        businessId
+      }).session(session);
+
+      if (!purchase) {
+        throw new ApiError(404, "Purchase not found");
+      }
+
+      if (invoiceNumber) {
+        const duplicate = await Purchase.exists({
+          businessId,
+          invoiceNumber,
+          _id: { $ne: purchase._id }
+        }).session(session);
+
+        if (duplicate) {
+          throw new ApiError(
+            409,
+            "A purchase with this invoice number already exists"
+          );
+        }
+      }
+
+      purchase.invoiceNumber = invoiceNumber;
+      await purchase.save({ session });
+
+      await StockLot.updateMany(
+        {
+          businessId,
+          sourceType: "purchase",
+          sourceId: purchase._id
+        },
+        {
+          $set: {
+            invoiceNumber: invoiceNumber || purchase.purchaseNumber
+          }
+        },
+        { session }
+      );
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new ApiError(
+        409,
+        "A purchase with this invoice number already exists"
+      );
+    }
+    if (error.message?.includes("Transaction numbers")) {
+      throw new ApiError(
+        503,
+        "Purchase invoice updates require a replica-set MongoDB deployment"
+      );
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+
+  return purchase;
+}
+
 export async function listPurchases(businessId, query = {}) {
   const filter = { businessId };
   if (query.supplierId) filter.supplierId = query.supplierId;

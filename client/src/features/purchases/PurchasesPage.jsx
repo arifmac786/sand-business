@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/Button.jsx";
 import { Input } from "../../components/ui/Input.jsx";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.jsx";
 import {
   useCreatePurchaseMutation,
+  useUpdatePurchaseInvoiceNumberMutation,
   useGetAccountsQuery,
   useGetGeneralLedgerQuery,
   useGetBusinessesQuery,
@@ -51,6 +52,8 @@ function getLocalDateTime() {
 export function PurchasesPage() {
   const [open, setOpen] = useState(false);
   const [invoice, setInvoice] = useState(null);
+  const [invoiceEditPurchase, setInvoiceEditPurchase] = useState(null);
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const businessId = useSelector((state) => state.app.businessId);
   const businessRole = useSelector((state) => state.app.businessRole);
   const permissions = ROLE_PERMISSIONS[businessRole] || ROLE_PERMISSIONS.staff;
@@ -83,6 +86,10 @@ export function PurchasesPage() {
     { skip: !businessId || !ownerCapitalAccount }
   );
   const [createPurchase, { isLoading: creating }] = useCreatePurchaseMutation();
+  const [
+    updatePurchaseInvoiceNumber,
+    { isLoading: updatingInvoiceNumber }
+  ] = useUpdatePurchaseInvoiceNumberMutation();
 
   const purchases = purchaseData?.data?.purchases || [];
   const stockLots = stockLotsData?.data?.stockLots || [];
@@ -211,6 +218,29 @@ export function PurchasesPage() {
     }
   }
 
+  function openInvoiceNumberEditor(purchase) {
+    setInvoiceEditPurchase(purchase);
+    setInvoiceNumber(purchase.invoiceNumber || "");
+  }
+
+  async function saveInvoiceNumber(event) {
+    event.preventDefault();
+    try {
+      await updatePurchaseInvoiceNumber({
+        purchaseId: invoiceEditPurchase._id,
+        invoiceNumber: invoiceNumber.trim()
+      }).unwrap();
+      toast.success("Supplier invoice number updated");
+      setInvoiceEditPurchase(null);
+    } catch (error) {
+      toast.error(
+        error?.data?.message ||
+          error.message ||
+          "Unable to update supplier invoice number"
+      );
+    }
+  }
+
   if (!businessId) {
     return <p className="text-sm text-slate-500">Select a business first.</p>;
   }
@@ -280,7 +310,23 @@ export function PurchasesPage() {
                     {purchase.purchaseNumber}
                   </td>
                   <td className="px-5 py-4 text-slate-600">
-                    {purchase.invoiceNumber || "-"}
+                    <div className="flex items-center gap-2">
+                      <span>{purchase.invoiceNumber || "Not received"}</span>
+                      {permissions.canCreatePurchase && (
+                        <Button
+                          variant="secondary"
+                          className="min-h-8 px-2"
+                          onClick={() => openInvoiceNumberEditor(purchase)}
+                          aria-label={`Edit invoice number for ${purchase.purchaseNumber}`}
+                          title="Edit supplier invoice number"
+                        >
+                          <Pencil size={14} />
+                          <span className="ml-1">
+                            {purchase.invoiceNumber ? "Edit" : "Add"}
+                          </span>
+                        </Button>
+                      )}
+                    </div>
                   </td>
                   <td className="px-5 py-4 text-slate-700">
                     {purchase.supplierId?.name || "-"}
@@ -581,6 +627,39 @@ export function PurchasesPage() {
             </Button>
             <Button type="submit" disabled={creating}>
               {creating ? "Saving..." : "Save purchase"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+      <Modal
+        open={Boolean(invoiceEditPurchase)}
+        title="Update supplier invoice number"
+        onClose={() => {
+          if (!updatingInvoiceNumber) setInvoiceEditPurchase(null);
+        }}
+      >
+        <form onSubmit={saveInvoiceNumber} className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Enter the supplier invoice or challan number. You can leave it blank
+            to clear the current number.
+          </p>
+          <Input
+            label="Supplier invoice number"
+            autoFocus
+            maxLength={100}
+            value={invoiceNumber}
+            onChange={(event) => setInvoiceNumber(event.target.value)}
+          />
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <Button
+              variant="secondary"
+              onClick={() => setInvoiceEditPurchase(null)}
+              disabled={updatingInvoiceNumber}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={updatingInvoiceNumber}>
+              {updatingInvoiceNumber ? "Saving..." : "Save invoice number"}
             </Button>
           </div>
         </form>

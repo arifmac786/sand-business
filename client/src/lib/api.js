@@ -134,6 +134,14 @@ export const api = createApi({
       }),
       invalidatesTags: ["Purchase", "Inventory", "Report", "Party"]
     }),
+    updatePurchaseInvoiceNumber: builder.mutation({
+      query: ({ purchaseId, invoiceNumber }) => ({
+        url: `/purchases/${purchaseId}/invoice-number`,
+        method: "PATCH",
+        body: { invoiceNumber }
+      }),
+      invalidatesTags: ["Purchase", "Inventory"]
+    }),
     getSales: builder.query({
       query: (_businessId) => "/sales",
       providesTags: ["Sale"]
@@ -227,6 +235,7 @@ export const {
   useSeedAccountsMutation,
   useGetPurchasesQuery,
   useCreatePurchaseMutation,
+  useUpdatePurchaseInvoiceNumberMutation,
   useGetSalesQuery,
   useCreateSaleMutation,
   useCreateCapitalMutation,

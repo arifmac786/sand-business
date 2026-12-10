@@ -27,3 +27,12 @@ export const createPurchaseSchema = z.object({
     ).min(1)
   })
 });
+
+export const updatePurchaseInvoiceNumberSchema = z.object({
+  params: z.object({
+    purchaseId: z.string().regex(/^[0-9a-fA-F]{24}$/)
+  }),
+  body: z.object({
+    invoiceNumber: z.string().trim().max(100)
+  })
+});
