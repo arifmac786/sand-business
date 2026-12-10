@@ -19,7 +19,8 @@ import {
   Search,
   X,
   User,
-  Ellipsis
+  Ellipsis,
+  Truck
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -38,7 +39,8 @@ const navigation = [
   { to: "/accounts", label: "Chart of Accounts", icon: Landmark },
   { to: "/expenses", label: "Expenses", icon: CircleDollarSign },
   { to: "/reports", label: "Reports", icon: ChartNoAxesCombined },
-  { to: "/capital", label: "Capital", icon: BadgeIndianRupee }
+  { to: "/capital", label: "Capital", icon: BadgeIndianRupee },
+  { to: "/tractor-work", label: "Tractor Work", icon: Truck }
 ];
 
 const mobileNavigation = [

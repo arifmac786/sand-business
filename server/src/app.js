@@ -23,6 +23,7 @@ import cashBankRoutes from "./routes/cashBankRoutes.js";
 import expenseCapitalRoutes from "./routes/expenseCapitalRoutes.js";
 import capitalRoutes from "./routes/capitalRoutes.js";
 import auditRoutes from "./routes/auditRoutes.js";
+import tractorWorkRoutes from "./routes/tractorWorkRoutes.js";
 
 export function createApp() {
   const app = express();
@@ -89,6 +90,7 @@ export function createApp() {
   app.use("/api/v1/cash-banks", cashBankRoutes);
   app.use("/api/v1/expenses", expenseCapitalRoutes);
   app.use("/api/v1/capital", capitalRoutes);
+  app.use("/api/v1/tractor-work", tractorWorkRoutes);
   app.use("/api/v1/audit-logs", auditRoutes);
 
   app.get("/api/v1/health", (_req, res) => {

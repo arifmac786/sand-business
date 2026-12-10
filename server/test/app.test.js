@@ -155,6 +155,12 @@ describe("Express application foundation", () => {
     expect(response.status).toBe(401);
   });
 
+  it("requires authentication for tractor work routes", async () => {
+    const response = await request(app).get("/api/v1/tractor-work");
+
+    expect(response.status).toBe(401);
+  });
+
   it("requires authentication for sale routes", async () => {
     const response = await request(app).get("/api/v1/sales");
 

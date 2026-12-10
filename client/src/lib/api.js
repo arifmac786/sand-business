@@ -25,6 +25,7 @@ export const api = createApi({
     "Inventory",
     "Payment",
     "Expense",
+    "TractorWork",
     "BusinessMember",
     "Report"
   ],
@@ -193,6 +194,18 @@ export const api = createApi({
       }),
       invalidatesTags: ["Expense", "Account", "Report"]
     }),
+    getTractorWork: builder.query({
+      query: () => "/tractor-work",
+      providesTags: ["TractorWork"]
+    }),
+    createTractorWork: builder.mutation({
+      query: (body) => ({
+        url: "/tractor-work",
+        method: "POST",
+        body
+      }),
+      invalidatesTags: ["TractorWork"]
+    }),
     getInventoryReport: builder.query({
       query: (_businessId) => "/inventory/report",
       providesTags: ["Inventory"]
@@ -243,6 +256,8 @@ export const {
   useCreatePaymentMutation,
   useGetExpensesQuery,
   useCreateExpenseMutation,
+  useGetTractorWorkQuery,
+  useCreateTractorWorkMutation,
   useGetInventoryReportQuery,
   useGetInventoryLotsQuery,
   useGetDashboardQuery

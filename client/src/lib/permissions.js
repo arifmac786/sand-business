@@ -12,7 +12,8 @@ export const ROLE_PERMISSIONS = {
     canManageExpenses: true,
     canManageInventory: true,
     canManageAccounts: true,
-    canManageCapital: true
+    canManageCapital: true,
+    canManageTractorWork: true
   },
   admin: {
     label: "Admin",
@@ -27,7 +28,8 @@ export const ROLE_PERMISSIONS = {
     canManageExpenses: true,
     canManageInventory: true,
     canManageAccounts: true,
-    canManageCapital: false
+    canManageCapital: false,
+    canManageTractorWork: true
   },
   accountant: {
     label: "Accountant",
@@ -42,7 +44,8 @@ export const ROLE_PERMISSIONS = {
     canManageExpenses: true,
     canManageInventory: true,
     canManageAccounts: true,
-    canManageCapital: false
+    canManageCapital: false,
+    canManageTractorWork: true
   },
   manager: {
     label: "Manager",
@@ -57,7 +60,8 @@ export const ROLE_PERMISSIONS = {
     canManageExpenses: true,
     canManageInventory: true,
     canManageAccounts: false,
-    canManageCapital: false
+    canManageCapital: false,
+    canManageTractorWork: true
   },
   staff: {
     label: "Staff",
@@ -72,6 +76,7 @@ export const ROLE_PERMISSIONS = {
     canManageExpenses: false,
     canManageInventory: false,
     canManageAccounts: false,
-    canManageCapital: false
+    canManageCapital: false,
+    canManageTractorWork: false
   }
 };
